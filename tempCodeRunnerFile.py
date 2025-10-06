@@ -1,0 +1,1 @@
+enhanced_img = enhance_image_quality(img)

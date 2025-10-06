@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Face Recognition System</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='style.css') }}">
+    
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-user-shield"></i> Face Recognition System</h1>
+            <p>Secure and intelligent face-based data management</p>
+        </div>
+
+        <div class="main-content">
+            {% if msg %}
+                <div class="message {% if 'Error' in msg or 'not found' in msg %}error{% elif 'added' in msg or 'saved' in msg %}success{% else %}info{% endif %}">
+                    <i class="fas {% if 'Error' in msg or 'not found' in msg %}fa-exclamation-triangle{% elif 'added' in msg or 'saved' in msg %}fa-check-circle{% else %}fa-info-circle{% endif %}"></i>
+                    {{ msg }}
+                </div>
+            {% endif %}
+
+            <div class="section">
+                <h2 class="section-title">
+                    <i class="fas fa-user-plus"></i>
+                    User Registration
+                </h2>
+                
+                <div class="instructions">
+                    <h3>How to use:</h3>
+                    <ul>
+                        <li>Fill in your name and email address</li>
+                        <li>Click "Add User" to register in the system</li>
+                        <li>Use the provided ID to capture your face</li>
+                        <li>Choose between camera capture or gallery upload</li>
+                    </ul>
+                </div>
+
+                <form method="POST" action="{{ url_for('index') }}" id="userForm" enctype="multipart/form-data">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <input type="text" name="id" placeholder="🆔 User ID (auto-generated)" 
+                                   value="{{ form_data.id }}" readonly>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <input type="text" name="name" placeholder="👤 Enter Full Name" 
+                                   value="{{ form_data.name }}" required>
+                        </div>
+                        <div class="form-group">
+                            <input type="email" name="email" placeholder="📧 Enter Email Address" 
+                                   value="{{ form_data.email }}" required>
+                        </div>
+                    </div>
+                    
+                    <div style="text-align: center; margin-bottom: 20px;">
+                        <button class="btn btn-primary" type="submit" name="action" value="add">
+                            <i class="fas fa-user-plus"></i>
+                            Add User
+                        </button>
+                    </div>
+
+                    <!-- Face Capture Options -->
+                   <div class="capture-options" id="captureOptions"
+                       {% if not form_data.id %}style="display:none;"{% endif %}>
+
+                        <div class="capture-method" onclick="captureWithCamera()">
+                            <i class="fas fa-camera"></i>
+                            <h3>Camera Capture</h3>
+                            <p>Take a live photo using your camera with real-time face detection</p>
+                            <button type="button" class="btn btn-camera" id="cameraBtn" 
+                                    {% if not form_data.id %}disabled{% endif %}>
+                                <i class="fas fa-camera"></i>
+                                Open Camera
+                            </button>
+                        </div>
+
+                        <div class="capture-method" onclick="document.getElementById('fileInput').click()">
+                            <i class="fas fa-images"></i>
+                            <h3>Gallery Upload</h3>
+                            <p>Select an existing photo from your device gallery or files</p>
+                            <div class="file-input-wrapper">
+                                <input type="file" id="fileInput" name="file" accept="image/*" onchange="uploadFromGallery()">
+                                <label for="fileInput" class="file-input-label">
+                                    <i class="fas fa-upload"></i>
+                                    Choose Image
+                                </label>
+                            </div>
+                            <div id="fileSelected" class="file-selected" style="display: none;"></div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="section">
+                <h2 class="section-title">
+                    <i class="fas fa-sync-alt"></i>
+                    Update Face Image
+                </h2>
+                
+                <div class="instructions">
+                    <h3>How to update your face:</h3>
+                    <ul>
+                        <li>Enter your existing User ID</li>
+                        <li>Choose camera capture or gallery upload</li>
+                        <li>Your previous face data will be replaced</li>
+                        <li>Make sure lighting conditions are good for best results</li>
+                    </ul>
+                </div>
+
+                <form method="POST" action="{{ url_for('index') }}" id="updateForm" enctype="multipart/form-data">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <input type="text" name="update_id" placeholder="🆔 Enter User ID to Update" 
+                                   value="{{ form_data.update_id or '' }}" required>
+                        </div>
+                    </div>
+                    
+                    <div class="capture-options">
+                        <div class="capture-method" onclick="updateWithCamera()">
+                            <i class="fas fa-camera"></i>
+                            <h3>Camera Update</h3>
+                            <p>Take a new photo using your camera</p>
+                            <button type="button" class="btn btn-warning" id="updateCameraBtn">
+                                <i class="fas fa-camera"></i>
+                                Open Camera
+                            </button>
+                        </div>
+
+                        <div class="capture-method" onclick="document.getElementById('updateFileInput').click()">
+                            <i class="fas fa-images"></i>
+                            <h3>Gallery Update</h3>
+                            <p>Upload a new photo from your gallery</p>
+                            <div class="file-input-wrapper">
+                                <input type="file" id="updateFileInput" name="file" accept="image/*" onchange="updateFromGallery()">
+                                <label for="updateFileInput" class="file-input-label">
+                                    <i class="fas fa-upload"></i>
+                                    Choose Image
+                                </label>
+                            </div>
+                            <div id="updateFileSelected" class="file-selected" style="display: none;"></div>
+                        </div>
+                    </div>
+
+                    <div style="text-align: center; margin-top: 20px;">
+                        <button class="btn btn-info" type="button" onclick="previewCurrentImage()">
+                            <i class="fas fa-eye"></i>
+                            Preview Current Image
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="section">
+                <div class="search-section">
+                    <h2 class="section-title" style="justify-content: center; color: #2d3436;">
+                        <i class="fas fa-search"></i>
+                        Face Recognition Search
+                    </h2>
+                    <p style="margin-bottom: 20px; color: #636e72;">
+                        Find user data by face recognition - choose your preferred method
+                    </p>
+                    
+                    <div class="search-options">
+                        <div class="search-method" onclick="searchWithCamera()">
+                            <i class="fas fa-camera-retro"></i>
+                            <h3>Camera Search</h3>
+                            <p>Use live camera to search for matching faces</p>
+                        </div>
+
+                        <div class="search-method" onclick="document.getElementById('searchFileInput').click()">
+                            <i class="fas fa-file-image"></i>
+                            <h3>Image Search</h3>
+                            <p>Upload an image to search for matching faces</p>
+                        </div>
+                    </div>
+
+                    <form action="{{ url_for('search') }}" method="POST" id="searchForm" enctype="multipart/form-data">
+                        <input type="file" id="searchFileInput" name="file" accept="image/*" style="display: none;" onchange="searchFromGallery()">
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-content">
+            <div class="spinner"></div>
+            <h3>Processing...</h3>
+            <p>Please wait while we process your request</p>
+        </div>
+    </div>
+
+    <script>
+        // Show loading overlay
+        function showLoading() {
+            document.getElementById('loadingOverlay').style.display = 'flex';
+        }
+
+        // Hide loading overlay
+        function hideLoading() {
+            document.getElementById('loadingOverlay').style.display = 'none';
+        }
+
+        // Camera capture for new user
+        function captureWithCamera() {
+            const userId = document.querySelector('input[name="id"]').value;
+            if (!userId) {
+                alert('Please add a user first to get an ID');
+                return;
+            }
+            
+            showLoading();
+            const form = document.getElementById('userForm');
+            const actionInput = document.createElement('input');
+            actionInput.type = 'hidden';
+            actionInput.name = 'action';
+            actionInput.value = 'capture_camera';
+            form.appendChild(actionInput);
+            form.submit();
+        }
+
+        // Gallery upload for new user
+        function uploadFromGallery() {
+            const userId = document.querySelector('input[name="id"]').value;
+            const fileInput = document.getElementById('fileInput');
+            const fileSelected = document.getElementById('fileSelected');
+            
+            if (!userId) {
+                alert('Please add a user first to get an ID');
+                fileInput.value = '';
+                return;
+            }
+            
+            if (fileInput.files.length > 0) {
+                const fileName = fileInput.files[0].name;
+                fileSelected.textContent = `Selected: ${fileName}`;
+                fileSelected.style.display = 'block';
+                
+                // Auto-submit form
+                showLoading();
+                const form = document.getElementById('userForm');
+                const actionInput = document.createElement('input');
+                actionInput.type = 'hidden';
+                actionInput.name = 'action';
+                actionInput.value = 'capture_upload';
+                form.appendChild(actionInput);
+                form.submit();
+            }
+        }
+
+        // Camera update
+        function updateWithCamera() {
+            const updateId = document.querySelector('input[name="update_id"]').value;
+            if (!updateId) {
+                alert('Please enter a User ID to update');
+                return;
+            }
+            
+            showLoading();
+            const form = document.getElementById('updateForm');
+            const actionInput = document.createElement('input');
+            actionInput.type = 'hidden';
+            actionInput.name = 'action';
+            actionInput.value = 'update_face_camera';
+            form.appendChild(actionInput);
+            form.submit();
+        }
+
+        // Gallery update
+        function updateFromGallery() {
+            const updateId = document.querySelector('input[name="update_id"]').value;
+            const fileInput = document.getElementById('updateFileInput');
+            const fileSelected = document.getElementById('updateFileSelected');
+            
+            if (!updateId) {
+                alert('Please enter a User ID to update');
+                fileInput.value = '';
+                return;
+            }
+            
+            if (fileInput.files.length > 0) {
+                const fileName = fileInput.files[0].name;
+                fileSelected.textContent = `Selected: ${fileName}`;
+                fileSelected.style.display = 'block';
+                
+                // Auto-submit form
+                showLoading();
+                const form = document.getElementById('updateForm');
+                const actionInput = document.createElement('input');
+                actionInput.type = 'hidden';
+                actionInput.name = 'action';
+                actionInput.value = 'update_face_upload';
+                form.appendChild(actionInput);
+                form.submit();
+            }
+        }
+
+        // Search with camera
+        function searchWithCamera() {
+            showLoading();
+            const form = document.getElementById('searchForm');
+            const actionInput = document.createElement('input');
+            actionInput.type = 'hidden';
+            actionInput.name = 'action1';
+            actionInput.value = 'capture_camera';
+            form.appendChild(actionInput);
+            form.submit();
+        }
+
+        // Search from gallery
+        function searchFromGallery() {
+            const fileInput = document.getElementById('searchFileInput');
+            
+            if (fileInput.files.length > 0) {
+                showLoading();
+                const form = document.getElementById('searchForm');
+                const actionInput = document.createElement('input');
+                actionInput.type = 'hidden';
+                actionInput.name = 'action1';
+                actionInput.value = 'capture_upload';
+                form.appendChild(actionInput);
+                form.submit();
+            }
+        }
+
+        // Preview current image
+        function previewCurrentImage() {
+            const updateId = document.querySelector('input[name="update_id"]').value;
+            
+            if (!updateId) {
+                alert('Please enter a User ID first');
+                return;
+            }
+            
+            showUserPreview(updateId);
+        }
+
+        function showUserPreview(userId) {
+            const modal = document.createElement('div');
+            modal.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0, 0, 0, 0.8);
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                z-index: 1000;
+                backdrop-filter: blur(5px);
+                animation: fadeIn 0.3s ease;
+            `;
+            
+            const modalContent = document.createElement('div');
+            modalContent.style.cssText = `
+                background: white;
+                padding: 30px;
+                border-radius: 20px;
+                text-align: center;
+                max-width: 90%;
+                max-height: 90%;
+                box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+                animation: slideUp 0.3s ease;
+            `;
+            
+            const img = new Image();
+            img.onload = function() {
+                modalContent.innerHTML = `
+                    <h2 style="margin-bottom: 20px; color: #333;">
+                        <i class="fas fa-user"></i> Current Image for User ID: ${userId}
+                    </h2>
+                    <img src="${img.src}" style="max-width: 300px; max-height: 300px; border-radius: 15px; box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);">
+                    <div style="margin-top: 20px;">
+                        <button onclick="this.closest('.modal-overlay').remove()" 
+                                style="padding: 10px 20px; background: #667eea; color: white; border: none; border-radius: 8px; cursor: pointer;">
+                            <i class="fas fa-times"></i> Close
+                        </button>
+                    </div>
+                `;
+            };
+            
+            img.onerror = function() {
+                modalContent.innerHTML = `
+                    <h2 style="margin-bottom: 20px; color: #e74c3c;">
+                        <i class="fas fa-exclamation-triangle"></i> No Image Found
+                    </h2>
+                    <p style="color: #666; margin-bottom: 20px;">
+                        No face image found for User ID: ${userId}<br>
+                        User may not exist or hasn't captured a face image yet.
+                    </p>
+                    <button onclick="this.closest('.modal-overlay').remove()" 
+                            style="padding: 10px 20px; background: #e74c3c; color: white; border: none; border-radius: 8px; cursor: pointer;">
+                        <i class="fas fa-times"></i> Close
+                    </button>
+                `;
+            };
+            
+            img.src = `/static/faces/user_${userId}.jpg?t=${Date.now()}`;
+            
+            modalContent.innerHTML = `
+                <h2 style="margin-bottom: 20px; color: #333;">
+                    <i class="fas fa-spinner fa-spin"></i> Loading...
+                </h2>
+                <p>Checking for existing image...</p>
+            `;
+            
+            modal.className = 'modal-overlay';
+            modal.appendChild(modalContent);
+            document.body.appendChild(modal);
+            
+            // Close modal when clicking outside
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal) {
+                    modal.remove();
+                }
+            });
+        }
+
+        // Show capture options when user is added
+        document.addEventListener('DOMContentLoaded', function() {
+            const idInput = document.querySelector('input[name="id"]');
+            const captureOptions = document.getElementById('captureOptions');
+            const cameraBtn = document.getElementById('cameraBtn');
+            
+            function toggleCaptureOptions() {
+                if (idInput.value.trim() === '') {
+                    captureOptions.style.display = 'none';
+                    cameraBtn.disabled = true;
+                } else {
+                    captureOptions.style.display = 'flex';
+                    cameraBtn.disabled = false;
+                }
+            }
+            
+            toggleCaptureOptions();
+            idInput.addEventListener('input', toggleCaptureOptions);
+        });
+
+        // Add CSS animations
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes fadeIn {
+                from { opacity: 0; }
+                to { opacity: 1; }
+            }
+            
+            @keyframes slideUp {
+                from { transform: translateY(50px); opacity: 0; }
+                to { transform: translateY(0); opacity: 1; }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>

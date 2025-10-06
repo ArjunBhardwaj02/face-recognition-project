@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Face Recognition Search Results</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-search"></i> Search Results</h1>
+            <p>Face recognition search completed</p>
+        </div>
+
+        <div class="main-content">
+            <div class="back-button">
+                <a href="{{ url_for('index') }}" class="btn btn-back">
+                    <i class="fas fa-arrow-left"></i>
+                    Back to Main
+                </a>
+            </div>
+
+            {% if msg %}
+                <div class="message {% if 'not found' in msg.lower() or 'no data' in msg.lower() or 'failed' in msg.lower() %}error{% elif 'matched' in msg.lower() %}success{% else %}info{% endif %}">
+                    <i class="fas {% if 'not found' in msg.lower() or 'no data' in msg.lower() or 'failed' in msg.lower() %}fa-exclamation-triangle{% elif 'matched' in msg.lower() %}fa-check-circle{% else %}fa-info-circle{% endif %}"></i>
+                    {{ msg }}
+                </div>
+            {% endif %}
+
+            <div class="results-section">
+                {% if data and data.id != 'not found' %}
+                    <div class="match-indicator">
+                        <i class="fas fa-check-circle"></i>
+                        Face Match Found!
+                    </div>
+                    
+                    <div class="user-profile">
+                        {% if image_path %}
+                            <div class="profile-image">
+                                <img src="{{ image_path }}" alt="User Profile Picture">
+                            </div>
+                        {% endif %}
+                        
+                        <div class="profile-info">
+                            <h2>
+                                <i class="fas fa-user-circle"></i>
+                                User Profile
+                            </h2>
+                            
+                            <div class="info-item">
+                                <label><i class="fas fa-user"></i> User ID :</label>
+                                <value>{{ data.id }}</value>
+                            </div>
+                            
+                            <div class="info-item">
+                                <label><i class="fas fa-user"></i> Full Name : </label>
+                                <value>{{ data.name }}</value>
+                            </div>
+                            
+                            <div class="info-item">
+                                <label><i class="fas fa-envelope"aria-hidden="true"></i> Email Address : </label>
+                                <value>{{ data.email }}</value>
+                            </div>
+                            
+                            <div style="margin-top: 25px;">
+                                <a href="{{ url_for('index') }}?update_id={{ data.id }}" class="btn btn-update">
+                                    <i class="fas fa-camera"></i>
+                                    Update Face Image
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="no-results">
+                        <i class="fas fa-user-slash"></i>
+                        <h3>No Match Found</h3>
+                        <p>No user found matching the captured face. Please try again or register first.</p>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="search-again">
+                <h3><i class="fas fa-redo"></i> Search Again</h3>
+                <p style="margin-bottom: 20px; color: #636e72; position: relative; z-index: 1;">
+                    Want to try another search? Choose your preferred method:
+                </p>
+                
+                <div class="search-options">
+                    <div class="search-method" onclick="searchWithCamera()">
+                        <i class="fas fa-camera-retro"></i>
+                        <h3>Camera Search</h3>
+                        <p>Use live camera to search for matching faces</p>
+                    </div>
+
+                    <div class="search-method" onclick="document.getElementById('searchFileInput').click()">
+                        <i class="fas fa-file-image"></i>
+                        <h3>Image Search</h3>
+                        <p>Upload an image to search for matching faces</p>
+                    </div>
+                </div>
+
+                <form action="{{ url_for('search') }}" method="POST" id="searchForm" enctype="multipart/form-data">
+                    <input type="file" id="searchFileInput" name="file" accept="image/*" style="display: none;" onchange="searchFromGallery()">
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-content">
+            <div class="spinner"></div>
+            <h3>Processing Face Recognition...</h3>
+            <p>Please wait while we analyze the image</p>
+        </div>
+    </div>
+
+    <script>
+        // Show loading overlay
+        function showLoading() {
+            document.getElementById('loadingOverlay').style.display = 'flex';
+        }
+
+        // Hide loading overlay
+        function hideLoading() {
+            document.getElementById('loadingOverlay').style.display = 'none';
+        }
+
+        // Search with camera
+        function searchWithCamera() {
+            showLoading();
+            const form = document.getElementById('searchForm');
+            
+            // Remove any existing action inputs
+            const existingActions = form.querySelectorAll('input[name="action1"]');
+            existingActions.forEach(input => input.remove());
+            
+            const actionInput = document.createElement('input');
+            actionInput.type = 'hidden';
+            actionInput.name = 'action1';
+            actionInput.value = 'capture_camera';
+            form.appendChild(actionInput);
+            form.submit();
+        }
+
+        // Search from gallery
+        function searchFromGallery() {
+            const fileInput = document.getElementById('searchFileInput');
+            
+            if (fileInput.files.length > 0) {
+                showLoading();
+                const form = document.getElementById('searchForm');
+                
+                // Remove any existing action inputs
+                const existingActions = form.querySelectorAll('input[name="action1"]');
+                existingActions.forEach(input => input.remove());
+                
+                const actionInput = document.createElement('input');
+                actionInput.type = 'hidden';
+                actionInput.name = 'action1';
+                actionInput.value = 'capture_upload';
+                form.appendChild(actionInput);
+                form.submit();
+            }
+        }
+
+        // Add entrance animations
+        document.addEventListener('DOMContentLoaded', function() {
+            // Animate elements on page load
+            const elements = document.querySelectorAll('.results-section, .search-again, .back-button');
+            elements.forEach((el, index) => {
+                el.style.animationDelay = `${index * 0.2}s`;
+            });
+
+            // Add hover effects to search methods
+            const searchMethods = document.querySelectorAll('.search-method');
+            searchMethods.forEach(method => {
+                method.addEventListener('mouseenter', function() {
+                    this.style.background = 'rgba(102, 126, 234, 0.1)';
+                });
+                
+                method.addEventListener('mouseleave', function() {
+                    this.style.background = 'rgba(255, 255, 255, 0.9)';
+                });
+            });
+
+            // Hide loading overlay when page loads
+            hideLoading();
+        });
+
+        // Add CSS animations
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes fadeIn {
+                from { opacity: 0; }
+                to { opacity: 1; }
+            }
+            
+            @keyframes slideUp {
+                from { transform: translateY(50px); opacity: 0; }
+                to { transform: translateY(0); opacity: 1; }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
